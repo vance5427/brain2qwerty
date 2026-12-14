@@ -12,7 +12,7 @@ from torch.nn.utils.rnn import pad_sequence
 import neuralset as ns
 from neuralset.dataloader import Batch, SegmentDataset
 from neuralset.extractors import BaseExtractor
-from neuralset.extractors.neuro import MegExtractor
+from neuralset.extractors.neuro import MneRaw
 
 from .utils import apply_jitter
 
@@ -45,7 +45,9 @@ class SentenceDataset(SegmentDataset):
             data = extractor(
                 seg.ns_events, start=seg.start, duration=seg.duration, trigger=seg.trigger
             )
-            if self.jitter and isinstance(extractor, MegExtractor):
+            # Jitter applies to any MNE-based neuro extractor (MEG or EEG);
+            # checking MegExtractor silently skipped augmentation for EEG runs.
+            if self.jitter and isinstance(extractor, MneRaw):
                 data = apply_jitter(data, seg, extractor)
             out[name] = data[None, ...]
         return Batch(data=out, segments=[seg])

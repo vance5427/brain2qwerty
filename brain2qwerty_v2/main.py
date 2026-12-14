@@ -71,8 +71,11 @@ class Data(pydantic.BaseModel):
         self.neuro.prepare(events)
         self.extractor.prepare(events)
 
+        # Use the study's modality ("Meg"/"Eeg") rather than hardcoding MEG,
+        # otherwise EEG studies fail with "No events found for LabelEncoder".
+        neuro_type = getattr(type(self.study), "device", "Meg")
         subject_encoder = ns.extractors.LabelEncoder(
-            event_types="Meg", event_field="subject"
+            event_types=neuro_type, event_field="subject"
         )
         subject_encoder.prepare(events)
         chan_pos = ChannelPositions2D(neuro=self.neuro)

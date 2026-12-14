@@ -74,9 +74,12 @@ class EnglishBCBLPreprocessing(EventsTransform):
             )
             events = events[~events.sentence_UID.isin(uids_to_drop)]
 
-        # keep MEG + keystrokes + sentences that carry a label; drop perception rows
-        events = events[~(events.is_percep.eq(True) & (events.type != "Meg"))]
-        events = events[events.type.isin(["Sentence", "Keystroke", "Meg"])]
+        # keep neuro + keystrokes + sentences that carry a label; drop perception rows.
+        # Neuro rows are typed by modality ("Meg"/"Eeg"), so match both rather than
+        # hardcoding MEG — otherwise every EEG event is silently dropped here.
+        neuro_types = ("Meg", "Eeg")
+        events = events[~(events.is_percep.eq(True) & ~events.type.isin(neuro_types))]
+        events = events[events.type.isin(["Sentence", "Keystroke", *neuro_types])]
         is_sentence = events["type"] == "Sentence"
         has_label = events["typed_label"].notna() & (events["typed_label"] != "")
         events = events[~is_sentence | has_label]
