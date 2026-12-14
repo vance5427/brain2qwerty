@@ -80,10 +80,17 @@ class Preprocess(nn.Module):
             ).transpose(1, 2)
             batch["neuro_sizes"] = (batch["neuro_sizes"] * stretch_factor).long()
 
-        if self.time_mask_param > 0:
-            neuro = self.time_mask(neuro)
-        if self.freq_mask_param > 0:
-            neuro = self.freq_mask(neuro)
+        if self.time_mask_param > 0 or self.freq_mask_param > 0:
+            # torchaudio's TimeMasking/FrequencyMasking expect (..., freq, time),
+            # but neuro is (B, T, C). Without transposing, TimeMasking zeroes a
+            # band of CHANNELS and FrequencyMasking zeroes a band of TIME steps
+            # (axes reversed). Transpose to (B, C, T), mask, transpose back.
+            neuro = neuro.transpose(1, 2)
+            if self.time_mask_param > 0:
+                neuro = self.time_mask(neuro)
+            if self.freq_mask_param > 0:
+                neuro = self.freq_mask(neuro)
+            neuro = neuro.transpose(1, 2)
 
         batch["neuros"] = neuro
         return batch
